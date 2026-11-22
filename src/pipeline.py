@@ -1,8 +1,11 @@
+from datetime import timedelta
+from src.load.db_queries import get_latest_stock_date
 from src.extract.download_stock import download_stock
 from src.validation.validate_stock import validate_stock
 from src.transform.transform_stock import transform_stock
 from src.load.load_stock import load_stock
 from src.load.db_setup import setup_database
+from src.load.watchlist import get_active_tickers
 from pathlib import Path
 import logging
 
@@ -22,8 +25,41 @@ def run_pipeline(ticker):
     try:
         logger.info("Starting pipeline for %s", ticker)
 
+        # Determine the download range based on existing database records
+        latest_date = get_latest_stock_date(ticker)
+
+        if latest_date is None:
+            # First-time stock ingestion
+            download_kwargs = {"period": "5y"}
+
+            logger.info(
+                "No existing data for %s. Starting initial 5-year download.",
+                ticker
+            )
+
+        else:
+            # Incremental ingestion with 45-day overlap
+            start_date = latest_date - timedelta(days=45)
+
+            download_kwargs = {
+                "start": start_date.isoformat()
+            }
+
+            logger.info(
+                "%s: Latest database date is %s. "
+                "Downloading from %s.",
+                ticker,
+                latest_date,
+                start_date
+            )
+
         # First attempt: normal download
-        stock_data = download_stock(ticker, repair=False)
+        stock_data = download_stock(
+            ticker,
+            repair=False,
+            **download_kwargs
+        )
+
         logger.info("Initial download completed for %s", ticker)
 
         is_valid = (
@@ -38,7 +74,11 @@ def run_pipeline(ticker):
                 ticker,
             )
 
-            stock_data = download_stock(ticker, repair=True)
+            stock_data = download_stock(
+            ticker,
+            repair=True,
+            **download_kwargs
+            )
 
             is_valid = (
                 not stock_data.empty
@@ -95,19 +135,25 @@ def run_pipeline(ticker):
         logger.exception("Pipeline failed for %s", ticker)
         return False
 
+def run_all_stocks(tickers=None):
+    if tickers is None:
+        tickers = get_active_tickers()
+
+    if not tickers:
+        raise RuntimeError("No active tickers found in watchlist.")
     
-def run_all_stocks(tickers):
     log = {}
     for ticker in tickers:
         log[ticker] = run_pipeline(ticker)
     return log
 
-TICKERS = ["BBCA", "BBRI", "BMRI", "TLKM","ANTM","AUTO","LSIP","ESSA"]    
+
+
 
 if __name__ == "__main__":
     setup_database()
 
-    result = run_all_stocks(TICKERS)
+    result = run_all_stocks()
     failed_tickers = []
 
     for ticker, status in result.items():

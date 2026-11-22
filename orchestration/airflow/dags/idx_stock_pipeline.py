@@ -5,6 +5,7 @@ import pendulum
 from airflow.sdk import dag, task
 
 
+
 PROJECT_DIR = "/opt/airflow/idx-data-platform"
 
 
@@ -39,9 +40,9 @@ def idx_stock_pipeline():
         if PROJECT_DIR not in sys.path:
             sys.path.insert(0, PROJECT_DIR)
 
-        from src.pipeline import run_all_stocks, TICKERS
+        from src.pipeline import run_all_stocks
 
-        results = run_all_stocks(TICKERS)
+        results = run_all_stocks()
 
         failed_tickers = [
             ticker
