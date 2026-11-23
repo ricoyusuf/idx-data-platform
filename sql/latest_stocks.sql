@@ -12,9 +12,11 @@ SELECT
     ticker,
     date,
     close,
+    adj_close,
     ma_20,
     distance_ma20,
-    daily_return,
+    daily_price_return,
+    daily_total_return,
     trend,
     ma20_category
 FROM ranked_data

@@ -11,7 +11,9 @@ def download_stock(ticker, repair=False, period=None, start=None, end=None):
 
     download_args = {
         "repair": repair,
-        "progress": False
+        "progress": False,
+        "auto_adjust": False,
+        "actions": True
          }
 
     if start is not None or end is not None:
@@ -30,7 +32,17 @@ def download_stock(ticker, repair=False, period=None, start=None, end=None):
 
     if stock_data is None or stock_data.empty:
         return pd.DataFrame(
-            columns=["Date", "Close", "High", "Low", "Open", "Volume"]
+            columns=[
+                "Date",
+                "Adj Close",
+                "Close",
+                "Dividends",
+                "High",
+                "Low",
+                "Open",
+                "Stock Splits",
+                "Volume"
+            ]
         )
 
     stock_data.columns = stock_data.columns.get_level_values(0)

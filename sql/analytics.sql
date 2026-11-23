@@ -15,14 +15,14 @@ SELECT
     close,
     ma_20,
     distance_ma20,
-    daily_return,
+    daily_price_return,
     trend,
     ma20_category
 FROM ranked_data
 WHERE row_num = 1
 ORDER BY ticker;
 
--- 2. Latest return ranking
+-- 2. Latest price return ranking
 WITH ranked_data AS (
     SELECT
         *,
@@ -37,11 +37,12 @@ SELECT
     ticker,
     date,
     close,
-    daily_return,
+    daily_price_return,
+    daily_total_return,
     trend
 FROM ranked_data
 WHERE row_num = 1
-ORDER BY daily_return DESC NULLS LAST;
+ORDER BY daily_price_return DESC NULLS LAST;
 
 -- 3. Latest distance from MA20
 WITH ranked_data AS (
@@ -101,11 +102,11 @@ SELECT
     close,
     ma_20,
     distance_ma20,
-    daily_return,
+    daily_price_return,
     trend
 FROM ranked_data
 WHERE row_num = 1
   AND close > ma_20
-  AND daily_return > 0
+  AND daily_price_return > 0
   AND ABS(distance_ma20) <= 2
 ORDER BY ABS(distance_ma20);
