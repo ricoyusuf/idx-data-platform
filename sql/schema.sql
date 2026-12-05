@@ -64,3 +64,30 @@ VALUES
     ('TLKM'),
     ('GIAA')
 ON CONFLICT (ticker) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS market_indices (
+    index_symbol VARCHAR(20) NOT NULL,
+    date DATE NOT NULL,
+
+    open NUMERIC(18,4) NOT NULL,
+    high NUMERIC(18,4) NOT NULL,
+    low NUMERIC(18,4) NOT NULL,
+    close NUMERIC(18,4) NOT NULL,
+
+    volume BIGINT,
+
+    PRIMARY KEY (index_symbol, date),
+
+    CHECK (open > 0),
+    CHECK (high > 0),
+    CHECK (low > 0),
+    CHECK (close > 0),
+
+    CHECK (high >= low),
+    CHECK (high >= open),
+    CHECK (high >= close),
+    CHECK (low <= open),
+    CHECK (low <= close),
+
+    CHECK (volume IS NULL OR volume >= 0)
+);

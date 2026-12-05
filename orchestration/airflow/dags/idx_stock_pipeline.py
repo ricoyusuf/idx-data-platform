@@ -60,7 +60,26 @@ def idx_stock_pipeline():
             f"All {len(results)} tickers processed successfully."
         )
 
-    setup_database_task() >> ingest_stocks_task()
+    @task(retries=1, retry_delay=timedelta(minutes=5))
+    def ingest_index_task():
+        if PROJECT_DIR not in sys.path:
+            sys.path.insert(0, PROJECT_DIR)
+
+        from src.pipeline_index import run_index_pipeline
+
+        success = run_index_pipeline("^JKSE")
+
+        if not success:
+            raise RuntimeError("IHSG ingestion failed.")
+
+        print("IHSG ingestion completed successfully.")
+
+    setup = setup_database_task()
+
+    stocks = ingest_stocks_task()
+    index = ingest_index_task()
+
+    setup >> [stocks, index]
 
 
 idx_stock_pipeline()
